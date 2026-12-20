@@ -98,6 +98,64 @@ class TestScheduleParserFixes:
         assert parsed["GPV1.1"][tomorrow_str]["status"] == "normal"
         assert parsed["GPV1.1"][tomorrow_str]["slots"][2:4] == [False, False]
 
+    def _maybe_preset_payload(self):
+        tomorrow = datetime.now(KYIV_TZ) + timedelta(days=1)
+        preset_day = {str(h): "yes" for h in range(1, 25)}
+        preset_day.update({"2": "maybe", "3": "mfirst", "4": "msecond", "5": "no"})
+        payload = {
+            "fact": {"data": {}},
+            "preset": {"data": {"GPV1004.2": {str(tomorrow.isoweekday()): preset_day}}},
+        }
+        return payload, tomorrow.strftime("%Y-%m-%d")
+
+    def test_extract_github_maybe_counts_as_light_by_default(self):
+        payload, tomorrow_str = self._maybe_preset_payload()
+        cfg = {"settings": {"groups": ["GPV1004.2"]}}
+
+        slots = extract_github(payload, cfg)["GPV1004.2"][tomorrow_str]["slots"]
+        assert slots[2:8] == [True] * 6
+        assert slots[8:10] == [False, False]
+
+    def test_extract_github_maybe_as_outage(self):
+        payload, tomorrow_str = self._maybe_preset_payload()
+        cfg = {
+            "settings": {"groups": ["GPV1004.2"]},
+            "sources": {"github": {"maybe_as_outage": True}},
+        }
+
+        parsed = extract_github(payload, cfg)["GPV1004.2"][tomorrow_str]
+        assert parsed["status"] == "normal"
+        # maybe -> no, mfirst -> first, msecond -> second, no stays no
+        assert parsed["slots"][2:10] == [
+            False,
+            False,
+            False,
+            True,
+            True,
+            False,
+            False,
+            False,
+        ]
+        assert parsed["slots"][:2] == [True, True]
+
+    def test_extract_github_maybe_as_outage_applies_to_fact(self):
+        now = datetime.now(KYIV_TZ)
+        ts = str(
+            int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+        )
+        day = {str(h): "yes" for h in range(1, 25)}
+        day["1"] = "maybe"
+        payload = {"fact": {"data": {ts: {"GPV1004.2": day}}}, "preset": {"data": {}}}
+        cfg = {
+            "settings": {"groups": ["GPV1004.2"]},
+            "sources": {"github": {"maybe_as_outage": True}},
+        }
+
+        slots = extract_github(payload, cfg)["GPV1004.2"][now.strftime("%Y-%m-%d")][
+            "slots"
+        ]
+        assert slots[:2] == [False, False]
+
     def test_has_schedule_changed_ignores_new_pending_or_all_on_rollover(self):
         old = {
             "yasno": {
