@@ -31,6 +31,8 @@ class Notifications(BaseModel):
     telegram_weekly_analysis: bool = True
     morning_schedule_time: str = "07:00"
     evening_schedule_time: str = "22:00"
+    telegram_schedule_reminders: bool = False
+    schedule_reminder_minutes: int = Field(default=15, ge=1, le=180)
 
 
 class SourcesConfig(BaseModel):
@@ -107,6 +109,7 @@ class AppState(BaseModel):
     last_schedule_hash: Optional[str] = None
     alert_start_time: Optional[float] = None
     alert_start_times: Dict[str, float] = Field(default_factory=dict)
+    schedule_reminders_sent: Dict[str, float] = Field(default_factory=dict)
 
 
 class ScheduleDay(BaseModel):
