@@ -91,7 +91,7 @@ Graphical reports, live dashboard, and Telegram notifications use four independe
 A unique algorithm that minimizes "information noise." The system automatically enters a calm state if no outages occurred in the last 24 hours and no restrictions are planned for the upcoming day (or forced via the admin panel).
 * **Complete Reactive Notification Suppression:** In Quiet Mode, reactive state notifications are silenced and **all air raid alerts are completely suppressed** in the Telegram channel to preserve chat peace during stable periods.
 * **Guaranteed Report Delivery:** Scheduled final daily summaries and Monday weekly graphic reports are reliably delivered even in Quiet Mode (controlled by `telegram_daily_reports` and `telegram_weekly_reports`) with transactional persistence (`report_delivery_state.json`) and deduplication.
-* **Schedule Reminders:** Optional Telegram reminders N minutes (15 by default) before each scheduled outage and scheduled power return, with the block interval and duration (controlled by `telegram_schedule_reminders` and `schedule_reminder_minutes`, enabled in the admin panel).
+* **Schedule Reminders:** Optional Telegram reminders N minutes (15 by default) before each scheduled outage and scheduled power return, with the block interval and duration (controlled by `telegram_schedule_reminders` and `schedule_reminder_minutes`, enabled in the admin panel). Once the event happens, the reminder is deleted from the channel (`schedule_reminder_autodelete`).
 
 ### ⚖️ «False Always Wins» Logic
 A hybrid schedule processing system. If at least one source indicates an outage, the system prioritizes it. Historical records are never overwritten by "clean" plans.
