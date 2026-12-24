@@ -188,23 +188,10 @@ async def fetch_custom(client: httpx.AsyncClient, cfg: dict) -> Optional[dict]:
         return None
 
 
-# "Possible outage" statuses mapped to their definite counterparts. Some
-# operators (e.g. ЦЕК groups GPV1001.x-GPV1006.x in data/dnipro.json) are
-# published only as a weekly template of possible outages; with
-# sources.github.maybe_as_outage enabled those slots count as outages.
-MAYBE_AS_OUTAGE = {"maybe": "no", "mfirst": "first", "msecond": "second"}
-
-
-def _github_maybe_as_outage(cfg: dict) -> bool:
-    return bool(cfg.get("sources", {}).get("github", {}).get("maybe_as_outage", False))
-
-
-def parse_github_day(day_data: dict, maybe_as_outage: bool = False) -> list[bool]:
+def parse_github_day(day_data: dict) -> list[bool]:
     slots = []
     for h in range(1, 25):
         s = day_data.get(str(h), "yes")
-        if maybe_as_outage:
-            s = MAYBE_AS_OUTAGE.get(s, s)
         if s == "yes":
             slots.extend([True, True])
         elif s == "no":
@@ -239,8 +226,6 @@ def extract_github(data: dict, cfg: dict) -> dict:
         fact = {}
     preset = data.get("preset", {}).get("data", {})
 
-    maybe_as_outage = _github_maybe_as_outage(cfg)
-
     now = datetime.now(KYIV_TZ)
     dates_to_populate = [now, now + timedelta(days=1), now + timedelta(days=2)]
 
@@ -264,7 +249,7 @@ def extract_github(data: dict, cfg: dict) -> dict:
                                 }
                             else:
                                 res[grp][d_str] = {
-                                    "slots": parse_github_day(d, maybe_as_outage),
+                                    "slots": parse_github_day(d),
                                     "status": "normal",
                                 }
                             found_in_fact = True
@@ -282,10 +267,7 @@ def extract_github(data: dict, cfg: dict) -> dict:
                     else None
                 )
                 if d:
-                    res[grp][d_str] = {
-                        "slots": parse_github_day(d, maybe_as_outage),
-                        "status": "normal",
-                    }
+                    res[grp][d_str] = {"slots": parse_github_day(d), "status": "normal"}
                 else:
                     res[grp][d_str] = {"slots": None, "status": "pending"}
 
